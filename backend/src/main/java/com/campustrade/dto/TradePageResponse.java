@@ -13,4 +13,13 @@ public record TradePageResponse(
         int size
 
 ) {
+
+    public TradePageResponse {
+        items = List.copyOf(items);
+    }
+
+    @Override
+    public List<TradeListItemResponse> items() {
+        return List.copyOf(items);
+    }
 }
