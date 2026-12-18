@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from getpass import getpass
 from datetime import datetime
+import os
 
 from client import CampusTradeClient, BASE_URL
 
@@ -1195,9 +1196,11 @@ def test_transaction_rollback(
 
 def main():
 
-    password = getpass(
-        "Test database app password: "
-    )
+    password = os.getenv("CT_TEST_DB_PASSWORD")
+    if not password:
+        password = getpass(
+            "Test database app password: "
+        )
 
     scenarios = [
         (

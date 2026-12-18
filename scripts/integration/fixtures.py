@@ -1,5 +1,6 @@
 
 import getpass
+import os
 import secrets
 import uuid
 
@@ -9,8 +10,8 @@ import bcrypt
 import pymysql
 
 
-DB_HOST = "localhost"
-DB_PORT = 3306
+DB_HOST = os.getenv("CT_TEST_DB_HOST", "localhost")
+DB_PORT = int(os.getenv("CT_TEST_DB_PORT", "3306"))
 DB_NAME = "campustrade_test"
 DB_USER = "campustrade_test_app"
 
@@ -27,9 +28,11 @@ class TestAccount:
 def connect_database(password=None):
 
     if password is None:
-        password = getpass.getpass(
-            "Test database app password: "
-        )
+        password = os.getenv("CT_TEST_DB_PASSWORD")
+        if not password:
+            password = getpass.getpass(
+                "Test database app password: "
+            )
 
     connection = pymysql.connect(
         host=DB_HOST,
