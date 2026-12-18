@@ -35,7 +35,7 @@ public class CurrentUserIdResolver {
                 email
         );
 
-        if (ids.size() != 1) {
+        if (ids.size() > 1) {
             throw new AccessDeniedException("当前登录用户不存在");
         }
 
