@@ -1,0 +1,101 @@
+name: CampusTrade Lab 4 CI
+
+# Run the complete Java test suite after every push to main and for pull requests.
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Java tests (MySQL 8.4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      mysql:
+        # Isolated Google-hosted CI database; the root account is intentionally
+        # passwordless and is reachable only from this short-lived job.
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_ROOT_HOST: "%"
+          MYSQL_DATABASE: campustrade_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    env:
+      # The test profile reads these two credentials from the environment.
+      SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/campustrade_test?connectionTimeZone=Asia/Shanghai
+      SPRING_DATASOURCE_USERNAME: campustrade_test_app
+      SPRING_FLYWAY_URL: jdbc:mysql://127.0.0.1:3306/campustrade_test?connectionTimeZone=Asia/Shanghai
+      SPRING_FLYWAY_USER: campustrade_test_migrator
+      SPRING_FLYWAY_ENABLED: "true"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Create isolated test accounts
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PASSWORD="$(openssl rand -hex 24)"
+          MIGRATOR_PASSWORD="$(openssl rand -hex 24)"
+
+          {
+            echo "CT_TEST_DB_PASSWORD=$APP_PASSWORD"
+            echo "CT_TEST_FLYWAY_PASSWORD=$MIGRATOR_PASSWORD"
+            echo "CT_TEST_HMAC_SECRET=$(openssl rand -hex 32)"
+          } >> "$GITHUB_ENV"
+
+          mysql --protocol=TCP -h127.0.0.1 -uroot <<SQL
+          CREATE USER 'campustrade_test_app'@'%' IDENTIFIED BY '${APP_PASSWORD}';
+          CREATE USER 'campustrade_test_migrator'@'%' IDENTIFIED BY '${MIGRATOR_PASSWORD}';
+          GRANT SELECT, INSERT, UPDATE, DELETE ON campustrade_test.* TO 'campustrade_test_app'@'%';
+          GRANT ALL PRIVILEGES ON campustrade_test.* TO 'campustrade_test_migrator'@'%';
+          FLUSH PRIVILEGES;
+          SQL
+
+      - name: Run complete Maven test suite
+        working-directory: backend
+        shell: bash
+        run: |
+          set -o pipefail
+          ./mvnw -B test 2>&1 | tee maven-test.log
+
+      - name: Upload Surefire reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: backend/target/surefire-reports/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload Maven test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maven-test-log
+          path: backend/maven-test.log
+          if-no-files-found: warn
+          retention-days: 7
