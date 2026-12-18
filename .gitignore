@@ -36,3 +36,6 @@ Thumbs.db
 
 # Integration test artifacts
 /scripts/integration/artifacts/
+
+# Jazzer generated coverage corpus (crash reproducers are preserved separately)
+**/.cifuzz-corpus/
