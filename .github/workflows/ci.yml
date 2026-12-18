@@ -26,6 +26,9 @@ jobs:
           MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
           MYSQL_ROOT_HOST: "%"
           MYSQL_DATABASE: campustrade_test
+        # Keep the database clock consistent with the application's documented
+        # Asia/Shanghai test timezone.
+        command: --default-time-zone=+08:00
         ports:
           - 3306:3306
         options: >-
@@ -35,6 +38,11 @@ jobs:
           --health-retries=12
 
     env:
+      # The application is configured for China Standard Time. Running the
+      # test JVM and MySQL in the same zone avoids time-zone-dependent tests.
+      TZ: Asia/Shanghai
+      JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Shanghai
+
       # The test profile reads these two credentials from the environment.
       SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/campustrade_test?connectionTimeZone=Asia/Shanghai
       SPRING_DATASOURCE_USERNAME: campustrade_test_app
