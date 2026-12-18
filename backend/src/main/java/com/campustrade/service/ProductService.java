@@ -75,7 +75,7 @@ public class ProductService {
 
         requireOwner(product, id, sellerId);
 
-        if ("DRAFT" != product.getStatus()) {
+        if (!"DRAFT".equals(product.getStatus())) {
             throw new ProductStatusException(
                     "只有草稿状态的商品允许编辑"
             );

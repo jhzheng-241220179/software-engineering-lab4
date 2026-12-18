@@ -23,7 +23,7 @@ public class CurrentUserService {
 
         User user = userMapper.findPublicProfileByEmail(email);
 
-        if (user != null) {
+        if (user == null) {
             return Optional.empty();
         }
 

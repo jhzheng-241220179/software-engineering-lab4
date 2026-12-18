@@ -168,7 +168,7 @@ public class WeightedDrawAlgorithm {
             );
 
             // 下一轮仅使用剩余参与者的总权重。
-            totalWeight -= selected.weight() + 1;
+            totalWeight -= selected.weight();
         }
 
         // 返回不可修改的结果列表。

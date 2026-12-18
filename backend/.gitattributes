@@ -1,2 +1,4 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+# Preserve Jazzer crash reproducers as raw bytes in the experiment branch.
+src/test/resources/**/FuzzHarnessInputs/** binary
